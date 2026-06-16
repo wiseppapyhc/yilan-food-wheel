@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宜大周邊飲食隨機決策網</title>
+    <style>
+        body {
+            font-family: "Microsoft JhengHei", sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 0;
+            margin: 0;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 30px 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 500px;
+            margin-bottom: 20px;
+        }
+        h1, h2 { color: #333333; margin-top: 0; }
+        h1 { font-size: 24px; margin-bottom: 20px; }
+        h2 { font-size: 18px; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        
+        .filters, .input-group {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+        select, input {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+        .filters select { width: 48%; }
+        .add-form input, .add-form select { width: 48%; }
+        .add-form input.full-width { width: 100%; }
+        
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s;
+            font-weight: bold;
+        }
+        button:hover { background-color: #45a049; }
+        button:disabled { background-color: #aaaaaa; cursor: not-allowed; }
+        .btn-add { background-color: #3498db; margin-top: 10px; }
+        .btn-add:hover { background-color: #2980b9; }
+
+        .result-box {
+            margin-top: 25px;
+            min-height: 130px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 2px dashed #cccccc;
+            border-radius: 8px;
+            padding: 20px;
+            background-color: #fafafa;
+        }
+        .restaurant-name { 
+            font-size: 26px; 
+            font-weight: bold; 
+            margin: 0 0 10px 0; 
+        }
+        .result-link {
+            color: #d9534f;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .result-link:hover { color: #c9302c; text-decoration: underline; }
+
+        .restaurant-rating { font-size: 18px; color: #f39c12; font-weight: bold; margin: 5px 0; }
+        .restaurant-tags { font-size: 15px; color: #555555; margin-top: 5px; line-height: 1.6; }
+        .system-msg { font-size: 14px; color: #27ae60; margin-top: 10px; font-weight: bold; display: none; }
+
+        .directory-container {
+            background-color: #ffffff;
+            padding: 30px 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 800px;
+            margin-bottom: 40px;
+        }
+        .directory-container h2 { text-align: center; font-size: 22px; margin-bottom: 5px; }
+        .directory-desc { text-align: center; font-size: 14px; color: #7f8c8d; margin-bottom: 20px; }
+        
+        .directory-category h3 {
+            color: #2c3e50;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 8px;
+            margin-top: 30px;
+            font-size: 18px;
+        }
+        .directory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .directory-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            text-align: left;
+            position: relative;
+        }
+        
+        .dir-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 5px;
+        }
+        .dir-name {
+            font-size: 16px;
+            color: #d9534f;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+        .dir-name:hover { text-decoration: underline; color: #c9302c; }
+        .dir-name::after {
+            content: "🔗";
+            font-size: 12px;
+            margin-left: 4px;
+            opacity: 0.7;
+        }
+        
+        .btn-delete {
+            background: none;
+            border: none;
+            color: #95a5a6;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0;
+            margin-left: 10px;
+            width: auto;
+            transition: color 0.2s;
+        }
+        .btn-delete:hover { color: #e74c3c; background: none; }
+
+        .directory-item .dir-rating { font-size: 14px; color: #f39c12; font-weight: bold; }
+        .directory-item .dir-meta {
+            color: #7f8c8d;
+            font-size: 13px;
+            display: block;
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>宜大周邊吃什麼？</h1>
+    <div class="filters">
+        <select id="typeFilter" onchange="updateDropdownCounts()">
+            <option value="all">所有類型</option>
+            <option value="正餐">正餐 (飯/麵/排餐)</option>
+            <option value="小吃">小吃/輕食</option>
+            <option value="甜點">甜點/飲料</option>
+        </select>
+        <select id="priceFilter" onchange="updateDropdownCounts()">
+            <option value="all">所有價位</option>
+            <option value="低">低價位 (100內)</option>
+            <option value="中">中價位 (100-200)</option>
+            <option value="高">高價位 (200以上)</option>
+        </select>
+    </div>
+    <button id="drawBtn" onclick="startDraw()">隨機抽取</button>
+    <div class="result-box">
+        <p class="restaurant-name" id="resultName" style="color: #333;">等待抽取...</p>
+        <div id="resultDetails" style="display: none;">
+            <p class="restaurant-rating" id="resultRating"></p>
+            <p class="restaurant-tags" id="resultTags"></p>
+        </div>
+    </div>
+</div>
+
+<div class="container add-form">
+    <h2>手動新增餐廳</h2>
+    <div class="input-group">
+        <input type="text" id="newName" class="full-width" placeholder="輸入店名 (例如：麥當勞)" required>
+        <input type="text" id="newAddress" class="full-width" placeholder="輸入地址 (例如：宜蘭市神農路二段)" required>
+        <input type="number" id="newRating" placeholder="評分 (例如：4.5)" step="0.1" min="0" max="5" required>
+        <select id="newType">
+            <option value="正餐">正餐</option>
+            <option value="小吃">小吃</option>
+            <option value="甜點">甜點</option>
+        </select>
+        <select id="newPrice">
+            <option value="低">低價位 (100內)</option>
+            <option value="中">中價位 (100-200)</option>
+            <option value="高">高價位 (200以上)</option>
+        </select>
+        <input type="url" id="newMapUrl" class="full-width" placeholder="Google Map 連結 (選填，未填將自動生成)">
+    </div>
+    <button class="btn-add" onclick="addRestaurant()">新增至清單</button>
+    <p class="system-msg" id="addMsg">新增成功！</p>
+</div>
+
+<div class="directory-container">
+    <h2>餐廳總目錄</h2>
+    <p class="directory-desc">點擊餐廳名稱即可開啟 Google Map 導航</p>
+    <div id="restaurantDirectory"></div>
+</div>
+
+<script>
+    // 依據使用者提供之全新 59 間餐廳清單
+    let restaurants = [
+        // 正餐類 (25間)
+        { name: "文昌炸醬麵", address: "宜蘭縣宜蘭市文昌路37號", type: "正餐", price: "低", rating: 4.1 },
+        { name: "復興路炸醬麵", address: "宜蘭縣宜蘭市復興路二段65號", type: "正餐", price: "低", rating: 4.3 },
+        { name: "景德炸醬麵", address: "宜蘭縣宜蘭市小東路13之5號", type: "正餐", price: "低", rating: 4.0 },
+        { name: "火生餛飩麵店", address: "宜蘭縣宜蘭市神農路二段3號", type: "正餐", price: "低", rating: 4.0 },
+        { name: "大麵章", address: "宜蘭縣宜蘭市新民路24號", type: "正餐", price: "中", rating: 4.2 },
+        { name: "信利號阿涂貓耳朵", address: "宜蘭縣宜蘭市文昌路8號", type: "正餐", price: "低", rating: 4.2 },
+        { name: "老店瓜仔雞（原十六崁瓜仔雞麵）", address: "宜蘭縣宜蘭市泰山路239之3號", type: "正餐", price: "低", rating: 4.3 },
+        { name: "大成羊排麵‧牛肉麵", address: "宜蘭縣宜蘭市新民路31號", type: "正餐", price: "中", rating: 4.3 },
+        { name: "真正香紅燒牛肉麵", address: "宜蘭縣宜蘭市民族路416號", type: "正餐", price: "中", rating: 4.2 },
+        { name: "老眷村川味牛肉麵", address: "宜蘭縣宜蘭市民權新路473號", type: "正餐", price: "中", rating: 4.2 },
+        { name: "林家豬腸冬粉（宜蘭店）", address: "宜蘭縣宜蘭市復興路一段10號", type: "正餐", price: "低", rating: 4.6 },
+        { name: "琴香焢肉飯", address: "宜蘭縣宜蘭市文昌路25號", type: "正餐", price: "低", rating: 3.9 },
+        { name: "南塘水餃", address: "宜蘭縣宜蘭市崇聖街78號", type: "正餐", price: "低", rating: 3.9 },
+        { name: "正好鮮肉小籠包", address: "宜蘭縣宜蘭市泰山路25-1號", type: "正餐", price: "中", rating: 4.3 },
+        { name: "泰山三十一上海小籠包", address: "宜蘭縣宜蘭市泰山路31號", type: "正餐", price: "中", rating: 3.7 },
+        { name: "順順鵝肉大王總店", address: "宜蘭縣宜蘭市小東路1號", type: "正餐", price: "中", rating: 3.6 },
+        { name: "拾松辦桌小吃（宜蘭總店）", address: "宜蘭縣宜蘭市女中路一段303號", type: "正餐", price: "中", rating: 4.2 },
+        { name: "香雞城（宜蘭店）", address: "宜蘭縣宜蘭市東港路二段567號", type: "正餐", price: "中", rating: 3.8 },
+        { name: "蘭城晶英紅樓中餐廳", address: "宜蘭縣宜蘭市民權路二段36號6樓", type: "正餐", price: "高", rating: 4.0 },
+        { name: "晶饌鐵板創料理（冬山鄉）", address: "宜蘭縣冬山鄉安農一路96號", type: "正餐", price: "高", rating: 4.4 },
+        { name: "熊飽鍋物涮涮鍋", address: "宜蘭縣宜蘭市公園路435號", type: "正餐", price: "高", rating: 4.7 },
+        { name: "六眷村麻辣鴛鴦鍋刀削牛肉麵", address: "宜蘭縣宜蘭市女中路三段396號", type: "正餐", price: "高", rating: 4.3 },
+        { name: "綠海咖啡", address: "宜蘭縣宜蘭市女中路三段293號", type: "正餐", price: "高", rating: 4.4 },
+        { name: "蘭波LanPO", address: "宜蘭縣宜蘭市女中路二段185號", type: "正餐", price: "高", rating: 4.3 },
+        { name: "芭樂狗 Mr.Balagov Ukrainian Cafe", address: "宜蘭縣宜蘭市文化里復興路二段168-1號", type: "正餐", price: "高", rating: 4.5 },
+
+        // 小吃 輕食類 (20間)
+        { name: "阿娘給的蒜味肉羹", address: "宜蘭縣宜蘭市泰山路239之1號", type: "小吃", price: "中", rating: 4.2 },
+        { name: "彭蔥油餅", address: "宜蘭縣宜蘭市聖後街（東門夜市內）", type: "小吃", price: "低", rating: 4.1 },
+        { name: "東門夜市無名蔥油餅", address: "宜蘭縣宜蘭市南興街260號", type: "小吃", price: "低", rating: 4.6 },
+        { name: "三星阿婆蔥油餅（三星鄉）", address: "宜蘭縣三星鄉三星路七段318號", type: "小吃", price: "低", rating: 3.9 },
+        { name: "楊記餡餅・牛肉麵", address: "宜蘭縣宜蘭市舊城西路71之2號", type: "小吃", price: "低", rating: 4.2 },
+        { name: "大鼻南包子饅頭專賣店", address: "宜蘭縣宜蘭市大坡路二段219號", type: "小吃", price: "低", rating: 4.0 },
+        { name: "宜蘭神農包子", address: "宜蘭縣宜蘭市泰山路239號", type: "小吃", price: "低", rating: 4.3 },
+        { name: "吳記胡椒餅（老吳碳烤燒餅）", address: "宜蘭縣宜蘭市復興路一段87號", type: "小吃", price: "低", rating: 4.5 },
+        { name: "三合蔬食燒餅（宜蘭門市）", address: "宜蘭縣宜蘭市泰山路71號", type: "小吃", price: "低", rating: 4.7 },
+        { name: "城隍早餐店", address: "宜蘭縣宜蘭市城隍街3號", type: "小吃", price: "低", rating: 3.9 },
+        { name: "長弘早點", address: "宜蘭縣宜蘭市泰山路94-2號", type: "小吃", price: "低", rating: 4.3 },
+        { name: "老福魚丸米粉店", address: "宜蘭縣宜蘭市新興路41號", type: "小吃", price: "低", rating: 2.1 },
+        { name: "羊陶", address: "宜蘭縣宜蘭市舊城北路188號", type: "小吃", price: "中", rating: 4.2 },
+        { name: "宜蘭廟口紅糟魷魚", address: "宜蘭縣宜蘭市中山路三段153號", type: "小吃", price: "中", rating: 4.1 },
+        { name: "東門夜市龍鳳腿", address: "宜蘭縣宜蘭市聖後街與宜興路一段交叉口", type: "小吃", price: "低", rating: 3.3 },
+        { name: "梁大胖碳烤", address: "宜蘭縣宜蘭市聖後街（東門夜市內）", type: "小吃", price: "低", rating: 2.7 },
+        { name: "皇家貴族派脆皮雞排（宜蘭復興總店）", address: "宜蘭縣宜蘭市復興路二段12號", type: "小吃", price: "中", rating: 3.6 },
+        { name: "鴨喜露（礁溪一店）", address: "宜蘭縣礁溪鄉溫泉路34號", type: "小吃", price: "中", rating: 4.2 },
+        { name: "宜蘭滷之鄉（礁溪店）", address: "宜蘭縣礁溪鄉礁溪路五段69號", type: "小吃", price: "中", rating: 4.0 },
+        { name: "游家麻糬米糕", address: "宜蘭縣宜蘭市新民路92號", type: "小吃", price: "低", rating: 4.3 },
+
+        // 甜點/飲料類 (14間)
+        { name: "凉心冰店（原黑店冰店）", address: "宜蘭縣宜蘭市神農路二段63號", type: "甜點", price: "低", rating: 4.5 },
+        { name: "冰雪（宜蘭店）", address: "宜蘭縣宜蘭市宜興路一段159號", type: "甜點", price: "中", rating: 4.6 },
+        { name: "原来豆花（宜蘭店）", address: "宜蘭縣宜蘭市舊城北路171-2號", type: "甜點", price: "低", rating: 4.4 },
+        { name: "王品豆花", address: "宜蘭縣宜蘭市新民路121號", type: "甜點", price: "低", rating: 4.5 },
+        { name: "善美燒仙草", address: "宜蘭縣宜蘭市宜興路一段305號", type: "甜點", price: "低", rating: 4.2 },
+        { name: "冷白粉圆", address: "宜蘭縣宜蘭市城隍街1號", type: "甜點", price: "低", rating: 3.9 },
+        { name: "鳴草咖啡 自家烘焙館", address: "宜蘭縣宜蘭市碧霞街20-1號", type: "甜點", price: "中", rating: 4.7 },
+        { name: "Coffee hooliu 泥鰍", address: "宜蘭縣宜蘭市農權路118號", type: "甜點", price: "中", rating: 4.5 },
+        { name: "一弄咖啡", address: "宜蘭縣宜蘭市進士路二段387巷2弄49號", type: "甜點", price: "中", rating: 4.6 },
+        { name: "虎咖啡 自家直火烘焙咖啡館", address: "宜蘭縣宜蘭市國榮路104號", type: "甜點", price: "中", rating: 4.7 },
+        { name: "光宅（員山鄉）", address: "宜蘭縣員山鄉溪洲路140巷32號", type: "甜點", price: "中", rating: 4.0 },
+        { name: "越穗香手作甜點（宜蘭女中店）", address: "宜蘭縣宜蘭市女中路二段381號", type: "甜點", price: "中", rating: 4.5 },
+        { name: "奕順軒（宜蘭店）", address: "宜蘭縣宜蘭市神農路二段17號", type: "甜點", price: "中", rating: 4.4 },
+        { name: "亞典菓子工場（亞典蛋糕密碼館）", address: "宜蘭縣宜蘭市梅洲二路122號", type: "甜點", price: "中", rating: 4.1 }
+    ];
+
+    const typeLabels = {
+        "all": "所有類型",
+        "正餐": "正餐 (飯/麵/排餐)",
+        "小吃": "小吃/輕食",
+        "甜點": "甜點/飲料"
+    };
+    const priceLabels = {
+        "all": "所有價位",
+        "低": "低價位 (100內)",
+        "中": "中價位 (100-200)",
+        "高": "高價位 (200以上)"
+    };
+
+    function getMapUrl(restaurant) {
+        if (restaurant.mapUrl) {
+            return restaurant.mapUrl;
+        } else {
+            const query = encodeURIComponent(restaurant.name + " " + restaurant.address);
+            return `https://www.google.com/maps/search/?api=1&query=${query}`;
+        }
+    }
+
+    function updateDropdownCounts() {
+        const currentType = document.getElementById("typeFilter").value;
+        const currentPrice = document.getElementById("priceFilter").value;
+
+        const typeSelect = document.getElementById("typeFilter");
+        for (let i = 0; i < typeSelect.options.length; i++) {
+            const val = typeSelect.options[i].value;
+            let count = 0;
+            if (val === "all") {
+                count = restaurants.filter(r => currentPrice === "all" || r.price === currentPrice).length;
+            } else {
+                count = restaurants.filter(r => r.type === val && (currentPrice === "all" || r.price === currentPrice)).length;
+            }
+            typeSelect.options[i].text = `${typeLabels[val]} (${count})`;
+        }
+
+        const priceSelect = document.getElementById("priceFilter");
+        for (let i = 0; i < priceSelect.options.length; i++) {
+            const val = priceSelect.options[i].value;
+            let count = 0;
+            if (val === "all") {
+                count = restaurants.filter(r => currentType === "all" || r.type === currentType).length;
+            } else {
+                count = restaurants.filter(r => r.price === val && (currentType === "all" || r.type === currentType)).length;
+            }
+            priceSelect.options[i].text = `${priceLabels[val]} (${count})`;
+        }
+    }
+
+    function renderDirectory() {
+        const dirContainer = document.getElementById("restaurantDirectory");
+        dirContainer.innerHTML = ""; 
+
+        const categories = [
+            { key: "正餐", label: "正餐 (飯/麵/排餐)" },
+            { key: "小吃", label: "小吃/輕食" },
+            { key: "甜點", label: "甜點/飲料" }
+        ];
+
+        let totalHtml = "";
+
+        categories.forEach(category => {
+            const typeData = restaurants.filter(r => r.type === category.key);
+            if (typeData.length === 0) return;
+
+            let html = `<div class="directory-category">`;
+            html += `<h3>${category.label} (共 ${typeData.length} 間)</h3>`;
+            html += `<div class="directory-grid">`;
+            
+            typeData.forEach(r => {
+                const mapLink = getMapUrl(r);
+                html += `<div class="directory-item">
+                            <div class="dir-header">
+                                <a href="${mapLink}" target="_blank" class="dir-name" title="在 Google Map 開啟">${r.name}</a>
+                                <button class="btn-delete" onclick="deleteRestaurant('${r.name}')" title="刪除此餐廳">🗑️</button>
+                            </div>
+                            <span class="dir-rating">⭐ ${r.rating}</span>
+                            <span class="dir-meta">[${r.price}價位] <br> ${r.address}</span>
+                         </div>`;
+            });
+            
+            html += `</div></div>`;
+            totalHtml += html;
+        });
+
+        dirContainer.innerHTML = totalHtml;
+    }
+
+    function deleteRestaurant(name) {
+        if(confirm(`確定要從清單中刪除「${name}」嗎？`)) {
+            const index = restaurants.findIndex(r => r.name === name);
+            if (index !== -1) {
+                restaurants.splice(index, 1);
+                updateDropdownCounts();
+                renderDirectory();
+            }
+        }
+    }
+
+    window.onload = function() {
+        updateDropdownCounts();
+        renderDirectory();
+    };
+
+    let drawInterval;
+
+    function startDraw() {
+        const typeFilter = document.getElementById("typeFilter").value;
+        const priceFilter = document.getElementById("priceFilter").value;
+        const resultName = document.getElementById("resultName");
+        const resultRating = document.getElementById("resultRating");
+        const resultTags = document.getElementById("resultTags");
+        const resultDetails = document.getElementById("resultDetails");
+        const drawBtn = document.getElementById("drawBtn");
+
+        const filteredList = restaurants.filter(r => {
+            const matchType = (typeFilter === "all" || r.type === typeFilter);
+            const matchPrice = (priceFilter === "all" || r.price === priceFilter);
+            return matchType && matchPrice;
+        });
+
+        if (filteredList.length === 0) {
+            resultName.innerHTML = "無符合條件";
+            resultName.style.color = "#333333";
+            resultDetails.style.display = "block";
+            resultRating.innerText = "";
+            resultTags.innerText = "請嘗試更改篩選條件";
+            return;
+        }
+
+        drawBtn.disabled = true;
+        drawBtn.innerText = "抽取中...";
+        resultDetails.style.display = "none";
+        resultName.style.color = "#333";
+        
+        let counter = 0;
+        const maxTicks = 20; 
+        
+        drawInterval = setInterval(() => {
+            const randomTempIndex = Math.floor(Math.random() * filteredList.length);
+            resultName.innerHTML = filteredList[randomTempIndex].name;
+            counter++;
+            
+            if (counter >= maxTicks) {
+                clearInterval(drawInterval);
+                const finalChoice = filteredList[Math.floor(Math.random() * filteredList.length)];
+                const mapLink = getMapUrl(finalChoice);
+                
+                resultName.innerHTML = `<a href="${mapLink}" target="_blank" class="result-link" title="在 Google Map 開啟">${finalChoice.name}</a>`;
+                
+                resultRating.innerText = `⭐ Google 評分：${finalChoice.rating}`;
+                resultTags.innerHTML = `類型：${finalChoice.type} / 價位：${finalChoice.price}<br>📍 ${finalChoice.address}`;
+                resultDetails.style.display = "block";
+                
+                drawBtn.disabled = false;
+                drawBtn.innerText = "再抽一次";
+            }
+        }, 100); 
+    }
+
+    function addRestaurant() {
+        const nameInput = document.getElementById("newName").value.trim();
+        const addressInput = document.getElementById("newAddress").value.trim();
+        const ratingInput = document.getElementById("newRating").value.trim();
+        const typeInput = document.getElementById("newType").value;
+        const priceInput = document.getElementById("newPrice").value;
+        const mapUrlInput = document.getElementById("newMapUrl").value.trim();
+        const msgBox = document.getElementById("addMsg");
+
+        if (!nameInput || !addressInput || !ratingInput) {
+            msgBox.style.display = "block";
+            msgBox.style.color = "#e74c3c";
+            msgBox.innerText = "請填寫完整資訊（店名、地址、評分）！";
+            return;
+        }
+
+        restaurants.push({
+            name: nameInput,
+            address: addressInput,
+            rating: parseFloat(ratingInput),
+            type: typeInput,
+            price: priceInput,
+            mapUrl: mapUrlInput 
+        });
+
+        updateDropdownCounts();
+        renderDirectory();
+
+        msgBox.style.display = "block";
+        msgBox.style.color = "#27ae60";
+        msgBox.innerText = `成功新增：${nameInput}！`;
+        
+        document.getElementById("newName").value = "";
+        document.getElementById("newAddress").value = "";
+        document.getElementById("newRating").value = "";
+        document.getElementById("newMapUrl").value = "";
+
+        setTimeout(() => {
+            msgBox.style.display = "none";
+        }, 3000);
+    }
+</script>
+
+</body>
+</html>
